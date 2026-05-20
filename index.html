@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root { --primary-green: #2e7d32; --light-green: #e8f5e9; --accent: #81c784; }
+    body { background-color: var(--light-green); font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    .card { border: none; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 20px; }
+    .card-header { background-color: var(--primary-green); color: white; border-radius: 15px 15px 0 0 !important; font-weight: bold; }
+    .nav-tabs .nav-link { color: var(--primary-green); font-weight: 500; border: none; }
+    .nav-tabs .nav-link.active { background-color: var(--primary-green); color: white; border-radius: 10px 10px 0 0; }
+    .btn-green { background-color: var(--primary-green); color: white; border-radius: 20px; }
+    .btn-green:hover { background-color: #1b5e20; color: white; }
+    .cam-container { width: 100%; height: 250px; background: #000; border-radius: 0 0 15px 15px; overflow: hidden; display: flex; align-items: center; justify-content: center; color: white; position: relative; }
+    .chat-box { height: 200px; overflow-y: auto; background: white; border-radius: 10px; padding: 10px; border: 1px solid #c8e6c9; font-size: 0.9rem; }
+    .mic-active { color: red !important; animation: blink 1s infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+  </style>
+</head>
+<body>
+  <div class="container py-4">
+    <h2 class="text-center mb-4" style="color: var(--primary-green);"><i class="fa-solid fa-leaf"></i> Trợ lý AI Nông Nghiệp</h2>
+    
+    <ul class="nav nav-tabs mb-4" id="myTab">
+      <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#nuoicay"><i class="fa-solid fa-seedling"></i> Nuôi Cây</a></li>
+      <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#uomcay"><i class="fa-solid fa-sprout"></i> Ươm Cây</a></li>
+    </ul>
+
+    <div class="tab-content">
+      <div class="tab-pane fade show active" id="nuoicay">
+        <div class="row">
+          <div class="col-md-7">
+            <div class="row">
+              <div class="col-sm-4"><div class="card p-2 text-center"><h6><i class="fa-solid fa-droplet text-primary"></i> Đất</h6><h4 id="n_amDat">--</h4></div></div>
+              <div class="col-sm-4"><div class="card p-2 text-center"><h6><i class="fa-solid fa-temperature-half text-danger"></i> Nhiệt độ</h6><h4 id="n_nhietDo">--</h4></div></div>
+              <div class="col-sm-4"><div class="card p-2 text-center"><h6><i class="fa-solid fa-cloud text-info"></i> Ẩm KK</h6><h4 id="n_amKk">--</h4></div></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><i class="fa-solid fa-sliders"></i> Cài đặt chăm sóc tự động</div>
+              <div class="card-body">
+               <div class="row mb-2">
+  <div class="col-6">
+    <label>Loại Đất:</label>
+    <textarea id="n_dat" class="form-control" rows="3" style="resize: none;" readonly></textarea>
+  </div>
+  <div class="col-6">
+    <label>Phân Bón:</label>
+    <textarea id="n_phan" class="form-control" rows="3" style="resize: none;" readonly></textarea>
+  </div>
+</div>
+                <div class="row mb-3">
+                  <div class="col-6"><label>Số lần tưới/ngày:</label><input type="number" id="n_solan" class="form-control"></div>
+                  <div class="col-6"><label>Thời gian tưới (phút):</label><input type="number" id="n_thoigian" class="form-control"></div>
+                </div>
+                <button class="btn btn-green w-100" onclick="sendToESP()"><i class="fa-solid fa-paper-plane"></i> Gửi cấu hình xuống ESP32</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-5">
+            <div class="card">
+              <div class="card-header"><i class="fa-solid fa-video"></i> ESP32 Camera</div>
+              <div class="cam-container">
+                <img id="stream" src="http://192.168.1.10:81/stream" alt="Chưa kết nối Camera. Vui lòng kiểm tra IP." style="width:100%; height:100%; object-fit:cover;">
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><i class="fa-solid fa-robot"></i> Hỏi AI</div>
+              <div class="card-body">
+                <div class="chat-box mb-3" id="chatNuoi"></div>
+                <div class="input-group">
+                  <button class="btn btn-outline-secondary" onclick="toggleMic('inputNuoi', 'chatNuoi', handleNuoiCay, 'micNuoi')"><i class="fa-solid fa-microphone" id="micNuoi"></i></button>
+                  <input type="text" id="inputNuoi" class="form-control" placeholder="Nhập tên cây...">
+                  <button class="btn btn-green" onclick="handleNuoiCay()"><i class="fa-solid fa-paper-plane"></i></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-pane fade" id="uomcay">
+        <div class="row">
+          <div class="col-md-8">
+            <div class="card h-100">
+              <div class="card-header"><i class="fa-solid fa-book-open"></i> Hướng dẫn ươm hạt giống do AI đề xuất</div>
+              <div class="card-body">
+                <h5 class="text-success"><i class="fa-solid fa-vial"></i> Cách ươm:</h5>
+                <p id="u_cachUom" class="border p-2 rounded" style="background:#f8f9fa;">Đang chờ dữ liệu...</p>
+                <h5 class="text-success mt-3"><i class="fa-solid fa-clock"></i> Thời gian phát triển:</h5>
+                <p id="u_thoiGian" class="border p-2 rounded" style="background:#f8f9fa;">Đang chờ dữ liệu...</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-4">
+            <div class="card h-100">
+              <div class="card-header"><i class="fa-solid fa-robot"></i> Hỏi AI (Ươm giống)</div>
+              <div class="card-body d-flex flex-column">
+                <div class="chat-box mb-3 flex-grow-1" id="chatUom"></div>
+                <div class="input-group">
+                  <button class="btn btn-outline-secondary" onclick="toggleMic('inputUom', 'chatUom', handleUomCay, 'micUom')"><i class="fa-solid fa-microphone" id="micUom"></i></button>
+                  <input type="text" id="inputUom" class="form-control" placeholder="Nhập tên hạt giống...">
+                  <button class="btn btn-green" onclick="handleUomCay()"><i class="fa-solid fa-paper-plane"></i></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+   // --- Lõi nhận diện giọng nói (Có Modal Popup & Real-time text) ---
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition;
+    let listeningModal; // Biến lưu trữ Bootstrap Modal
+
+    // Khởi tạo Bootstrap Modal khi trang tải xong
+    document.addEventListener("DOMContentLoaded", function() {
+      listeningModal = new bootstrap.Modal(document.getElementById('listeningModal'));
+    });
+
+    if (!SpeechRecognition) {
+      console.warn("Trình duyệt không hỗ trợ nhận diện giọng nói.");
+    } else {
+      recognition = new SpeechRecognition();
+      recognition.lang = 'vi-VN';
+      recognition.continuous = false;
+      // Bật chế độ interimResults để lấy chữ ngay trong lúc đang nói
+      recognition.interimResults = true; 
+    }
+
+    let currentInputId, currentChatId, currentCallback;
+    let finalTranscript = ''; // Biến lưu chuỗi văn bản hoàn chỉnh
+
+    if (recognition) {
+      recognition.onstart = () => { 
+        finalTranscript = ''; // Reset văn bản
+        document.getElementById('liveTranscript').innerText = "Vui lòng nói tên loài cây..."; // Reset chữ trên Modal
+        listeningModal.show(); // Hiện Popup
+      };
+      
+      recognition.onend = () => { 
+        listeningModal.hide(); // Tự động đóng Popup khi kết thúc
+        
+        // Nếu có chữ (người dùng có nói), thì điền vào input và gửi
+        if (finalTranscript.trim() !== '') {
+          document.getElementById(currentInputId).value = finalTranscript.trim();
+          currentCallback(); // Tự động gọi hàm gửi (handleNuoiCay / handleUomCay)
+        }
+      };
+      
+      recognition.onerror = (event) => {
+        listeningModal.hide(); // Đóng Modal nếu có lỗi
+        console.error("Lỗi nhận diện giọng nói:", event.error);
+        
+        if (event.error === 'not-allowed') {
+          alert("Lỗi: Bạn chưa cấp quyền sử dụng Micro! Vui lòng bấm vào biểu tượng ổ khóa trên URL để cấp quyền.");
+        }
+        // Nếu lỗi là 'no-speech' (không nghe thấy gì), modal tự đóng và hệ thống sẽ im lặng như bạn muốn.
+      };
+
+      recognition.onresult = (event) => {
+        let interimTranscript = '';
+        
+        // Lặp qua các mảng kết quả trả về từ Google
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+          if (event.results[i].isFinal) {
+            finalTranscript += event.results[i][0].transcript;
+          } else {
+            interimTranscript += event.results[i][0].transcript;
+          }
+        }
+        
+        // Hiển thị chữ tạm thời (đang nói) HOẶC chữ chốt lên Popup
+        let displayText = finalTranscript || interimTranscript;
+        if (displayText) {
+          document.getElementById('liveTranscript').innerText = displayText;
+        }
+      };
+    }
+
+    // Hàm gọi Mic khi bấm nút
+    function toggleMic(inputId, chatId, callback) {
+      if (!recognition) {
+        alert("Trình duyệt của bạn không hỗ trợ tính năng này. Vui lòng sử dụng Google Chrome.");
+        return;
+      }
+      
+      currentInputId = inputId; 
+      currentChatId = chatId; 
+      currentCallback = callback;
+      
+      try {
+        recognition.start();
+      } catch (e) {
+        console.log("Mic đang lắng nghe, không cần bật lại...");
+      }
+    }
+function toggleMic(inputId, chatId, callback, micIconId) {
+  if (!recognition) {
+    alert("Trình duyệt của bạn không hỗ trợ tính năng này. Vui lòng sử dụng Google Chrome hoặc Microsoft Edge.");
+    return;
+  }
+  
+  currentInputId = inputId; 
+  currentChatId = chatId; 
+  currentCallback = callback;
+  currentMicIconId = micIconId;
+  
+  try {
+    recognition.start();
+  } catch (e) {
+    // Ngăn lỗi crash web nếu người dùng bấm liên tục khi mic đang chạy
+    console.log("Mic đang lắng nghe...");
+  }
+}
+
+    function toggleMic(inputId, chatId, callback) {
+      currentInputId = inputId; currentChatId = chatId; currentCallback = callback;
+      recognition.start();
+    }
+
+    function addChat(chatId, sender, text) {
+      const box = document.getElementById(chatId);
+      box.innerHTML += `<div class="mb-2"><strong>${sender}:</strong> ${text}</div>`;
+      box.scrollTop = box.scrollHeight;
+    }
+
+// --- THÊM DÒNG NÀY VÀ DÁN ĐƯỜNG LINK BẠN VỪA COPY VÀO ĐÂY ---
+const GAS_URL = "https://script.google.com/macros/s/AKfycbx4_G1D0-c5jH8IrQViDsjhrDgn4xG4YnZ6qHuWvMX0A8QU6o1VhAMTK3OfOqVtArZm2w/exec"; 
+
+function handleNuoiCay() {
+  const plantName = document.getElementById('inputNuoi').value;
+  if(!plantName) return;
+  
+  addChat('chatNuoi', 'Bạn', `Tìm thông tin chăm sóc cây ${plantName}`);
+  document.getElementById('inputNuoi').value = '';
+  addChat('chatNuoi', 'AI', 'Đang phân tích dữ liệu...');
+
+  // Thay google.script.run bằng lệnh fetch()
+  fetch(`${GAS_URL}?action=nuoi_cay&plantName=${encodeURIComponent(plantName)}`)
+    .then(response => response.json())
+    .then(res => {
+      if(res.error) { addChat('chatNuoi', 'AI', '<span class="text-danger">' + res.error + '</span>'); return; }
+      
+      document.getElementById('n_amDat').innerText = res.do_am_dat || '--';
+      document.getElementById('n_nhietDo').innerText = res.nhiet_do || '--';
+      document.getElementById('n_amKk').innerText = res.do_am_kk || '--';
+      document.getElementById('n_dat').value = res.loai_dat || '';
+      document.getElementById('n_phan').value = res.phan_bon || '';
+      document.getElementById('n_solan').value = res.so_lan_tuoi || 0;
+      document.getElementById('n_thoigian').value = res.thoi_gian_tuoi || 0;
+      
+      addChat('chatNuoi', 'AI', `Đã cập nhật thông số tối ưu cho ${plantName}.`);
+    })
+    .catch(err => {
+      addChat('chatNuoi', 'AI', '<span class="text-danger">Lỗi kết nối máy chủ dữ liệu!</span>');
+      console.error(err);
+    });
+}
+
+function handleUomCay() {
+  const plantName = document.getElementById('inputUom').value;
+  if(!plantName) return;
+  
+  addChat('chatUom', 'Bạn', `Cách ươm hạt ${plantName}`);
+  document.getElementById('inputUom').value = '';
+  addChat('chatUom', 'AI', 'Đang tra cứu quy trình...');
+
+  // Thay google.script.run bằng lệnh fetch()
+  fetch(`${GAS_URL}?action=uom_cay&plantName=${encodeURIComponent(plantName)}`)
+    .then(response => response.json())
+    .then(res => {
+      if(res.error) { addChat('chatUom', 'AI', '<span class="text-danger">' + res.error + '</span>'); return; }
+      
+      document.getElementById('u_cachUom').innerText = res.cach_uom || 'Không có dữ liệu';
+      document.getElementById('u_thoiGian').innerText = res.so_ngay_phat_trien || 'Không có dữ liệu';
+      
+      addChat('chatUom', 'AI', `Đã hiển thị quy trình ươm giống cho ${plantName}.`);
+    })
+    .catch(err => {
+      addChat('chatUom', 'AI', '<span class="text-danger">Lỗi kết nối máy chủ dữ liệu!</span>');
+      console.error(err);
+    });
+}
+
+       function sendToESP() {
+  const du_lieu = {
+    do_am_dat: parseInt(document.getElementById('n_amDat').innerText) || 0,
+    nhiet_do: parseInt(document.getElementById('n_nhietDo').innerText) || 0,
+    so_lan: parseInt(document.getElementById('n_solan').value) || 0
+  };
+  
+  // Thay thế bằng địa chỉ IP tĩnh mạch ESP32 hiển thị trên Serial Monitor
+  const ip_esp = "http://192.168.1.99"; 
+  
+  fetch(`${ip_esp}/nhan_json`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(du_lieu)
+  })
+  .then(res => res.json())
+  .then(data => alert("Đã đồng bộ thông số AI xuống mạch ESP32!"))
+  .catch(err => {
+    alert("Lỗi kết nối ESP32. Hãy kiểm tra IP hoặc quyền truy cập mạng.");
+    console.error(err);
+  });
+}
+  </script>
+<div class="modal fade" id="listeningModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content text-center shadow-lg" style="border-radius: 20px; border: none;">
+        <div class="modal-body p-5">
+          <div class="mb-4">
+            <i class="fa-solid fa-microphone text-danger" style="font-size: 3rem; animation: pulseMic 1s infinite;"></i>
+          </div>
+          <h4 style="color: var(--primary-green);">Đang lắng nghe...</h4>
+          <p id="liveTranscript" class="text-muted mt-3" style="min-height: 50px; font-size: 1.2rem; font-style: italic;">
+            Vui lòng nói tên loài cây...
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    /* Thêm CSS cho hiệu ứng nhịp tim của Mic trong Modal */
+    @keyframes pulseMic {
+      0% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.2); opacity: 0.7; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</html>
